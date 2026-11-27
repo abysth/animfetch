@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/abysth/animfetch/actions/workflows/ci.yml/badge.svg)](https://github.com/abysth/animfetch/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078d6)]()
-[![PowerShell](https://img.shields.io/badge/PowerShell-5.1%20%2B-012456)]()
+![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078d6)
+![PowerShell](https://img.shields.io/badge/PowerShell-5.1%20%2B-012456)
 
 > **fastfetch, but your ASCII art is alive.**
 
