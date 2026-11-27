@@ -63,11 +63,20 @@ jobs:
         shell: powershell
         run: |
           .\animfetch.ps1 -Help
-          # unknown logo must fail
-          $code = 0
+
+          # unknown logo must fail (child exit code, not this step's)
           & powershell -NoProfile -ExecutionPolicy Bypass -File .\animfetch.ps1 -Once -Logo definitely-missing
-          if ($LASTEXITCODE -eq 0) { Write-Error "missing logo should exit non-zero"; exit 1 }
-          Write-Host "OK  unknown logo returns non-zero"
+          $childCode = $LASTEXITCODE
+          if ($childCode -eq 0) {
+            Write-Host "::error::missing logo should exit non-zero"
+            exit 1
+          }
+          Write-Host "OK  unknown logo returns non-zero (child code $childCode)"
+
+          # reset so the runner wrapper does not inherit the child's exit code
+          $global:LASTEXITCODE = 0
+          $LASTEXITCODE = 0
+          exit 0
 
       - name: Animated run (2 seconds)
         shell: powershell
@@ -82,3 +91,5 @@ jobs:
           if ($err) { Write-Error "stderr: $err"; exit 1 }
           Write-Host "captured $frames frames in 2s"
           if ($frames -lt 3) { Write-Error "animation produced no frames"; exit 1 }
+          $global:LASTEXITCODE = 0
+          exit 0
