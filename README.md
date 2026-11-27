@@ -23,16 +23,40 @@ neofetch, but with a logo that moves.
 
 ## Quick start
 
+**Option A - one-liner install (no clone):**
+
+```powershell
+iex (irm https://raw.githubusercontent.com/abysth/animfetch/main/install.ps1)
+```
+
+This copies animfetch to `%LOCALAPPDATA%\animfetch` and adds it to your user PATH.
+Open a **new** terminal afterwards and just type:
+
+```powershell
+animfetch
+animfetch -Logo matrix
+animfetch -Logo cat -Fx wave
+```
+
+Uninstall with:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/abysth/animfetch/main/install.ps1))) -Uninstall
+```
+
+**Option B - clone it:**
+
 ```powershell
 git clone https://github.com/abysth/animfetch.git
 cd animfetch
-.\animfetch.cmd                       # default animated logo (binary-wave)
-.\install.ps1                         # optional: install for your user, adds to PATH
+.\animfetch.cmd                       # run directly
+.\install.ps1                         # ...or install it globally (adds to PATH)
 ```
 
-Then just run `animfetch` from any terminal.
+> Don't want git? Download the ZIP, extract it, right-click **Extract here**, then run `install.ps1`.
 
-> Don't want to clone? Download the ZIP, extract it and double-click / run `animfetch.cmd`.
+> **Already installed?** `animfetch` runs from any folder in PowerShell **and** cmd.
+> To update, just run `.\install.ps1` again (or the one-liner above).
 
 ## Usage
 
