@@ -19,9 +19,14 @@ param(
 
 $dest = Join-Path $env:LOCALAPPDATA "animfetch"
 $repoZip = "https://github.com/abysth/animfetch/archive/refs/heads/main.zip"
+# WindowsApps is in the default user PATH, so a launcher there works even in
+# terminals that were opened before the install (stale PATH).
+$shimDir = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps"
+$shim = Join-Path $shimDir "animfetch.cmd"
 
 if ($Uninstall) {
     if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
+    if (Test-Path $shim) { Remove-Item -Force $shim -ErrorAction SilentlyContinue }
     $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
     if ($userPath -and ($userPath -split ';') -contains $dest) {
         $newPath = (($userPath -split ';') | Where-Object { $_ -and $_ -ne $dest }) -join ';'
@@ -85,8 +90,26 @@ if (($userPath -split ';') -notcontains $dest) {
     Write-Host "$dest is already in your PATH - files were updated in place."
 }
 
+# ------------------------------------------------- instant-availability shim -
+# Lets `animfetch` resolve in terminals opened before this install.
+if (Test-Path $shimDir) {
+    $shimBody = @"
+@echo off
+rem animfetch launcher - created by install.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File "%LOCALAPPDATA%\animfetch\animfetch.ps1" %*
+exit /b %errorlevel%
+"@
+    try {
+        [IO.File]::WriteAllText($shim, $shimBody.Replace("`r`n", "`n") + "`n")
+        Write-Host "Created launcher: $shim"
+    } catch {
+        Write-Host "Note: could not create launcher in WindowsApps ($($_.Exception.Message))."
+        Write-Host "      animfetch will still work from any NEW terminal."
+    }
+}
+
 Write-Host ""
-Write-Host "animfetch installed. Open a new terminal and run:  animfetch"
+Write-Host "animfetch installed. Just type:  animfetch"
 Write-Host "  animfetch -List            list logos"
 Write-Host "  animfetch -Fx wave         animate a static logo"
 Write-Host "  animfetch -Help            all options"

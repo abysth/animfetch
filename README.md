@@ -55,7 +55,9 @@ cd animfetch
 
 > Don't want git? Download the ZIP, extract it, right-click **Extract here**, then run `install.ps1`.
 
-> **Already installed?** `animfetch` runs from any folder in PowerShell **and** cmd.
+> **Already installed?** `animfetch` runs from any folder in PowerShell **and** cmd,
+> even in terminals you had open before installing (a launcher is dropped into
+> `WindowsApps`, which is always in PATH).
 > To update, just run `.\install.ps1` again (or the one-liner above).
 
 ## Usage

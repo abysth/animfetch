@@ -78,22 +78,32 @@ jobs:
           $LASTEXITCODE = 0
           exit 0
 
-      - name: Installer (copy + PATH + uninstall)
+      - name: Installer (copy + PATH + launcher + uninstall)
         shell: powershell
         run: |
           .\install.ps1
           $inst = Join-Path $env:LOCALAPPDATA "animfetch"
+          $shim = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\animfetch.cmd"
           if (-not (Test-Path (Join-Path $inst "animfetch.ps1"))) {
             Write-Host "::error::install.ps1 did not produce $inst"
             exit 1
           }
+          if (-not (Test-Path $shim)) {
+            Write-Host "::error::launcher $shim was not created"
+            exit 1
+          }
           & (Join-Path $inst "animfetch.cmd") -List
+          & $shim -List | Out-Null
           .\install.ps1 -Uninstall
           if (Test-Path $inst) {
             Write-Host "::error::uninstall left files behind"
             exit 1
           }
-          Write-Host "OK  installer"
+          if (Test-Path $shim) {
+            Write-Host "::error::uninstall left the launcher behind"
+            exit 1
+          }
+          Write-Host "OK  installer + launcher"
           $global:LASTEXITCODE = 0
           exit 0
 
