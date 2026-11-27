@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Render every logo and effect
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse check
+        shell: powershell
+        run: |
+          $errors = $null
+          $tokens = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD\animfetch.ps1", [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors) {
+            $errors | ForEach-Object { Write-Error "line $($_.Extent.StartLineNumber): $($_.Message)" }
+            exit 1
+          }
+          Write-Host "animfetch.ps1 parsed cleanly"
+
+      - name: List logos
+        shell: powershell
+        run: .\animfetch.ps1 -List
+
+      - name: Render every logo (single frame)
+        shell: powershell
+        run: |
+          $failed = @()
+          foreach ($logo in (Get-ChildItem logos -File).BaseName) {
+            try {
+              .\animfetch.ps1 -Once -Logo $logo | Out-Null
+              Write-Host "OK  logo  $logo"
+            } catch {
+              $failed += $logo
+              Write-Host "ERR logo  $logo : $_"
+            }
+          }
+          if ($failed.Count) { exit 1 }
+
+      - name: Render every effect (single frame)
+        shell: powershell
+        run: |
+          $failed = @()
+          foreach ($fx in @("none", "wave", "rainbow", "pulse", "scan", "flicker")) {
+            try {
+              .\animfetch.ps1 -Once -Logo cat -Fx $fx | Out-Null
+              Write-Host "OK  fx    $fx"
+            } catch {
+              $failed += $fx
+              Write-Host "ERR fx    $fx : $_"
+            }
+          }
+          if ($failed.Count) { exit 1 }
+
+      - name: Help and error paths
+        shell: powershell
+        run: |
+          .\animfetch.ps1 -Help
+          # unknown logo must fail
+          $code = 0
+          & powershell -NoProfile -ExecutionPolicy Bypass -File .\animfetch.ps1 -Once -Logo definitely-missing
+          if ($LASTEXITCODE -eq 0) { Write-Error "missing logo should exit non-zero"; exit 1 }
+          Write-Host "OK  unknown logo returns non-zero"
+
+      - name: Animated run (2 seconds)
+        shell: powershell
+        run: |
+          $p = Start-Process powershell -ArgumentList "-NoProfile","-ExecutionPolicy","Bypass","-File","$PWD\animfetch.ps1","-Logo","matrix","-Fps","20" -PassThru -WindowStyle Hidden -RedirectStandardOutput "$env:TEMP\animfetch-ci.out" -RedirectStandardError "$env:TEMP\animfetch-ci.err"
+          Start-Sleep -Seconds 2
+          if (-not $p.HasExited) { $p.Kill() }
+          Start-Sleep -Milliseconds 300
+          $txt = [IO.File]::ReadAllText("$env:TEMP\animfetch-ci.out")
+          $frames = ([regex]::Matches($txt, [char]27 + "\[H")).Count
+          $err = Get-Content "$env:TEMP\animfetch-ci.err" -Raw -ErrorAction SilentlyContinue
+          if ($err) { Write-Error "stderr: $err"; exit 1 }
+          Write-Host "captured $frames frames in 2s"
+          if ($frames -lt 3) { Write-Error "animation produced no frames"; exit 1 }

@@ -1,0 +1,11 @@
+# Normalize line endings; ASCII art stays LF-safe in either checkout.
+* text=auto
+
+# Explicitly text
+*.ps1 text
+*.cmd  text
+*.md   text
+*.yml  text
+*.txt  text
+*.ps1  eol=crlf
+*.cmd  eol=crlf

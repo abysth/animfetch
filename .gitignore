@@ -1,0 +1,14 @@
+# OS / editor noise
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+
+# logs & local scratch
+*.log
+*.out
+*.err
+/art/
+
+# local test leftovers
+*-dbg.ps1
