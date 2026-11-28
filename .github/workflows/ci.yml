@@ -48,7 +48,7 @@ jobs:
         shell: powershell
         run: |
           $failed = @()
-          foreach ($fx in @("none", "wave", "rainbow", "pulse", "scan", "flicker")) {
+          foreach ($fx in @("none", "wave", "slide", "pulse", "scan", "flicker", "blink", "rainbow")) {
             try {
               .\animfetch.ps1 -Once -Logo cat -Fx $fx | Out-Null
               Write-Host "OK  fx    $fx"
@@ -58,6 +58,56 @@ jobs:
             }
           }
           if ($failed.Count) { exit 1 }
+
+      - name: Render every theme (single frame)
+        shell: powershell
+        run: |
+          $failed = @()
+          foreach ($th in @("clean", "mono", "classic", "ocean", "forest")) {
+            try {
+              .\animfetch.ps1 -Once -Logo cat -Theme $th | Out-Null
+              .\animfetch.ps1 -Once -Logo cat -Theme $th -Palette -NoColor | Out-Null
+              Write-Host "OK  theme $th"
+            } catch {
+              $failed += $th
+              Write-Host "ERR theme $th : $_"
+            }
+          }
+          # speed + custom ramp
+          .\animfetch.ps1 -Once -Logo cat -Fx pulse -Speed 3 -Chars "01" | Out-Null
+          Write-Host "OK  speed + custom ramp"
+          if ($failed.Count) { exit 1 }
+
+      - name: -Make generates a runnable animated logo
+        shell: powershell
+        run: |
+          $out = "logos\ci-generated.ps1"
+          if (Test-Path $out) { Remove-Item $out }
+
+          .\animfetch.ps1 -Make -Logo cat -Fx wave -Name ci-generated -Theme ocean -Speed 2
+          if (-not (Test-Path $out)) {
+            Write-Host "::error::-Make did not create $out"
+            exit 1
+          }
+
+          .\animfetch.ps1 -Once -Logo ci-generated | Out-Null
+          Write-Host "OK  generated logo renders"
+
+          # -Make must refuse an already-animated logo
+          & powershell -NoProfile -ExecutionPolicy Bypass -File .\animfetch.ps1 -Make -Logo matrix -Fx wave
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "::error::-Make on an animated logo should fail"
+            exit 1
+          }
+          Write-Host "OK  -Make rejects animated input (child code $LASTEXITCODE)"
+
+          # -Force overwrite
+          .\animfetch.ps1 -Make -Logo cat -Fx pulse -Name ci-generated -Force
+          Write-Host "OK  -Force overwrite"
+
+          Remove-Item $out -ErrorAction SilentlyContinue
+          $global:LASTEXITCODE = 0
+          exit 0
 
       - name: Help and error paths
         shell: powershell
